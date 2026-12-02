@@ -229,19 +229,22 @@ ContentType Content::type() const
 		return ContentType::ISO15434;
 
 	ECI fallback = ToECI(guessEncoding());
-	std::vector<bool> binaryECIs;
+	// ZXING_CUSTOM: two flags instead of a std::vector<bool> of the blocks
+	// (its bit-copy machinery was ~1 KB of the ERA firmware); same answers.
+	bool sawBinary = false, sawText = false;
 	ForEachECIBlock([&](ECI eci, int begin, int end) {
 		if (eci == ECI::Unknown)
 			eci = fallback;
-		binaryECIs.push_back((!IsText(eci)
-							  || (ToInt(eci) > 0 && ToInt(eci) < 28 && ToInt(eci) != 25
-								  && std::any_of(bytes.begin() + begin, bytes.begin() + end,
-												 [](auto c) { return c < 0x20 && c != 0x9 && c != 0xa && c != 0xd; }))));
+		const bool binary = (!IsText(eci)
+							 || (ToInt(eci) > 0 && ToInt(eci) < 28 && ToInt(eci) != 25
+								 && std::any_of(bytes.begin() + begin, bytes.begin() + end,
+												[](auto c) { return c < 0x20 && c != 0x9 && c != 0xa && c != 0xd; })));
+		(binary ? sawBinary : sawText) = true;
 	});
 
-	if (!Contains(binaryECIs, true))
+	if (!sawBinary)
 		return ContentType::Text;
-	if (!Contains(binaryECIs, false))
+	if (!sawText)
 		return ContentType::Binary;
 
 	return ContentType::Mixed;
