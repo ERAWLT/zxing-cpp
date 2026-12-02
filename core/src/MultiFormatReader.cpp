@@ -89,17 +89,11 @@ Barcodes MultiFormatReader::readMultiple(const BinaryBitmap& image, int maxSymbo
 	}
 
 	// sort barcodes based on their position on the image
-	// ZXING_CUSTOM: an insertion sort. A frame holds a handful of barcodes at
-	// most, and std::sort's introsort instantiation was ~1.5 KB of the ERA
-	// firmware. Stable: barcodes at the same position keep their order.
-	auto before = [](const Barcode& l, const Barcode& r) {
+	std::sort(res.begin(), res.end(), [](const Barcode& l, const Barcode& r) {
 		auto lp = l.position().topLeft();
 		auto rp = r.position().topLeft();
 		return lp.y < rp.y || (lp.y == rp.y && lp.x < rp.x);
-	};
-	for (size_t i = 1; i < res.size(); ++i)
-		for (size_t j = i; j > 0 && before(res[j], res[j - 1]); --j)
-			std::swap(res[j], res[j - 1]);
+	});
 
 	return res;
 }
