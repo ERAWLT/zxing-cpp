@@ -78,7 +78,8 @@ public:
 	{
 		// TODO: [[deprecated]] this check is to prevent exising code from suddenly throwing, remove in 3.0
 		if (_data == nullptr && _width == 0 && _height == 0 && rowStride == 0 && pixStride == 0) {
-			fprintf(stderr, "zxing-cpp deprecation warning: ImageView(nullptr, ...) will throw in the future, use ImageView()\n");
+			// ZXING_CUSTOM: no deprecation warning on stderr. The firmware has
+			// no stderr, and this fputs kept newlib's FILE machinery linked.
 			return;
 		}
 
